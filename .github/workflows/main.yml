@@ -1,4 +1,5 @@
 
+
 name: Build Farm Manager APK
 
 on:
@@ -35,6 +36,44 @@ jobs:
           cd "$PROJECT_DIR"
           flutter create --platforms=android --project-name farm_manager .
 
+      - name: Enable Core Library Desugaring
+        run: |
+          cd "$PROJECT_DIR"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("android/app/build.gradle.kts")
+
+          if not p.exists():
+              raise SystemExit("ERROR: build.gradle.kts not found")
+
+          s = p.read_text()
+
+          if "isCoreLibraryDesugaringEnabled" not in s:
+              s, n = re.subn(
+                  r'(compileOptions\s*\{)',
+                  r'\1\n        isCoreLibraryDesugaringEnabled = true',
+                  s,
+                  count=1
+              )
+              if n == 0:
+                  raise SystemExit("ERROR: compileOptions not found")
+
+          if "coreLibraryDesugaring(" not in s:
+              s, n = re.subn(
+                  r'(?m)^(\s*)dependencies\s*\{',
+                  r'\1dependencies {\n\1    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")',
+                  s,
+                  count=1
+              )
+              if n == 0:
+                  raise SystemExit("ERROR: dependencies block not found")
+
+          p.write_text(s)
+          print("Core Library Desugaring enabled")
+          PY
+
       - name: Install dependencies
         run: |
           cd "$PROJECT_DIR"
@@ -50,4 +89,3 @@ jobs:
         with:
           name: farm-manager-apk
           path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
-          
