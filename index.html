@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14573b">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html, body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<title>สมาร์ทฟาร์ม</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap">
+<style>
+/* Layout: five pages (ภาพรวม, เซนเซอร์, สั่งงาน, อัตโนมัติ, บันทึก) switched by a bottom tab bar and the URL hash; shared header with farm name and signal. */
+:root {
+  --bg: #eef3ef;
+  --surface: #ffffff;
+  --line: #d5e0d9;
+  --fg: #12231b;
+  --muted: #5a6d63;
+  --accent: #1b7a4b;
+  --accent-fg: #ffffff;
+  --water: #1f6fb5;
+  --good: #1b7a4b;
+  --warn: #a85f00;
+  --crit: #b3261e;
+  --tint-good: #e2f1e8;
+  --tint-warn: #fbecd6;
+  --tint-crit: #f9dedb;
+  --tint-water: #e0edf8;
+  --ground: #dfe9e1;
+  --house: #f6faf7;
+  --bed: #b9d4bf;
+  --tree: #7fb08b;
+  --pipe: #9fb1a6;
+  --lamp: #e9b92c;
+  --hero: #14573b;
+  --hero-fg: #effaf3;
+  --font-display: "Prompt", "Noto Sans Thai", system-ui, sans-serif;
+  --font-body: "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1914; --surface: #15241c; --line: #28392f; --fg: #e6f0ea; --muted: #93a79b;
+    --accent: #4cc58a; --accent-fg: #08150e; --water: #66b0ee; --good: #4cc58a; --warn: #e8a44a; --crit: #f08a82;
+    --tint-good: #183326; --tint-warn: #3a2c14; --tint-crit: #3d1e1b; --tint-water: #16283a;
+    --ground: #1b2c23; --house: #142219; --bed: #2f5a42; --tree: #3f7a58; --pipe: #4c6355; --lamp: #f2c94c; --hero: #153f2e; --hero-fg: #e6f6ec;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1914; --surface: #15241c; --line: #28392f; --fg: #e6f0ea; --muted: #93a79b;
+  --accent: #4cc58a; --accent-fg: #08150e; --water: #66b0ee; --good: #4cc58a; --warn: #e8a44a; --crit: #f08a82;
+  --tint-good: #183326; --tint-warn: #3a2c14; --tint-crit: #3d1e1b; --tint-water: #16283a;
+  --ground: #1b2c23; --house: #142219; --bed: #2f5a42; --tree: #3f7a58; --pipe: #4c6355; --lamp: #f2c94c; --hero: #153f2e; --hero-fg: #e6f6ec;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-block: 16px 96px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 1.35rem; line-height: 1.3; }
+h2 { font-size: 1rem; }
+.muted { color: var(--muted); }
+.small { font-size: 0.8125rem; }
+
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.top > div { min-width: 0; }
+.badge { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; background: var(--tint-warn); color: var(--warn); font-weight: 500; vertical-align: middle; margin-left: 6px; }
+.sig { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 0.8125rem; white-space: nowrap; }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+.bars i { width: 4px; background: var(--line); border-radius: 1px; }
+.bars i.on { background: var(--good); }
+.sig.off { color: var(--crit); border-color: var(--crit); }
+.sig.off .bars i.on { background: var(--crit); }
+.banner { padding: 10px 14px; border-radius: 8px; background: var(--tint-crit); color: var(--crit); font-size: 0.875rem; font-weight: 500; }
+
+.page { display: flex; flex-direction: column; gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.panel > header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+
+.sensors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tile .lbl { font-size: 0.8125rem; color: var(--muted); }
+.tile .val { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.tile .val small { font-size: 0.9rem; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.tile.wide { grid-column: 1 / -1; }
+.npk { display: flex; gap: 20px; flex-wrap: wrap; }
+.npk span { display: flex; flex-direction: column; font-size: 0.75rem; color: var(--muted); }
+.npk b { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.pill { align-self: flex-start; font-size: 0.75rem; font-weight: 500; padding: 1px 8px; border-radius: 999px; }
+.pill.good { background: var(--tint-good); color: var(--good); }
+.pill.warn { background: var(--tint-warn); color: var(--warn); }
+.pill.crit { background: var(--tint-crit); color: var(--crit); }
+.pill.water { background: var(--tint-water); color: var(--water); }
+.meter { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
+.meter b { display: block; height: 100%; background: var(--water); }
+.spark { width: 100%; height: 40px; display: block; margin-top: 6px; }
+.stale { opacity: 0.6; }
+
+.plan { width: 100%; max-width: 440px; height: auto; display: block; margin: 0 auto; }
+.plan .ground { fill: var(--ground); }
+.plan .plot { fill: #8b6a45; fill-opacity: 0.5; stroke: #a07f55; stroke-width: 2; stroke-dasharray: 3 4; }
+.plan .orch { fill: color-mix(in srgb, var(--tree) 24%, var(--house)); stroke: var(--pipe); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.plan .crest { fill: #6b4a2f; }
+.plan .wet { fill: var(--water); fill-opacity: 0; }
+.plan .spray { fill: var(--water); fill-opacity: 0; }
+.plan .pipe { fill: none; stroke: var(--pipe); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.plan .pipe.flow { stroke: var(--water); stroke-dasharray: 8 6; animation: flow 0.8s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -14; } }
+@keyframes pulse { 50% { fill-opacity: 0.08; } }
+.plan .tankbody { fill: #d6e8f7; stroke: #5d8fbf; stroke-width: 2; }
+.plan .tankrib { fill: none; stroke: #5d8fbf; stroke-opacity: 0.5; stroke-width: 1.5; }
+.plan .tanklid { fill: #4a7fb0; }
+.plan .water { fill: var(--water); fill-opacity: 0.55; }
+.plan text { font-family: var(--font-body); font-size: 11px; fill: var(--fg); pointer-events: none; }
+.plan .pct { fill: #12354f; font-weight: 600; font-size: 12px; }
+.plan .mound { fill: #6b4a2f; fill-opacity: 0.55; }
+.plan .tag { pointer-events: none; }
+.plan .tag rect { fill: var(--surface); fill-opacity: 0.9; stroke: var(--line); stroke-width: 1; }
+.plan .vl { font-weight: 600; }
+.plan .dev { cursor: pointer; outline: none; }
+.plan .ring { fill: transparent; stroke: transparent; stroke-width: 3; stroke-dasharray: 4 3; pointer-events: all; }
+.plan .sel .ring, .plan .dev:focus-visible .ring { stroke: var(--water); }
+.plan .casing { fill: #8f9ca7; stroke: #6c7984; stroke-width: 1.5; }
+.plan .motor { fill: #2f78b5; stroke: #1f5a8c; stroke-width: 1.5; }
+.plan .fin { fill: none; stroke: #1f5a8c; stroke-width: 2; }
+.plan .hub { fill: #5f6c78; }
+.plan .led { fill: #9aa7b1; stroke: var(--surface); stroke-width: 1; }
+.plan .on .led { fill: #2fd07a; }
+.plan .vbody { fill: #8f9ca7; stroke: var(--muted); stroke-width: 1.5; }
+.plan .wheel { fill: #d33a2c; }
+.plan .spoke { fill: none; stroke: #fff; stroke-opacity: 0.85; stroke-width: 1.5; }
+.plan .on .vbody { stroke: var(--accent); stroke-width: 3.5; }
+.plan .on .wet { fill-opacity: 0.4; }
+.plan .on .spray { fill-opacity: 0.2; animation: pulse 1.6s ease-in-out infinite; }
+#devices { margin-top: 8px; }
+.rows li.selrow { background: var(--tint-water); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+.selcard { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.selcard .txt { min-width: 0; }
+.selcard .name { font-weight: 500; }
+.plan .fov { fill: #4aa3ff; fill-opacity: 0.16; stroke: #4aa3ff; stroke-opacity: 0.5; stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.plan .camb { fill: #3b4650; }
+.plan .caml { fill: #101820; stroke: #9fb0bc; stroke-width: 1.5; }
+.plan .camn { fill: #fff; font-size: 9px; font-weight: 600; }
+.plan a { cursor: pointer; outline: none; }
+.plan a:focus-visible .camb { stroke: var(--water); stroke-width: 2; }
+
+.cam { margin: 0 0 14px; }
+.cam:last-of-type { margin-bottom: 0; }
+.cam-view { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; background: #20262b; }
+.cam-view svg { display: block; width: 100%; height: 100%; }
+.cam-live, .cam-name, .cam-time { position: absolute; font-size: 0.75rem; color: #fff; background: rgba(0, 0, 0, 0.55); padding: 1px 8px; border-radius: 999px; }
+.cam-live { left: 8px; top: 8px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.cam-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; animation: blink 1.4s ease-in-out infinite; }
+.cam-live.off::before { background: #9aa7b1; animation: none; }
+.cam-name { left: 8px; bottom: 8px; }
+.cam-time { right: 8px; bottom: 8px; font-variant-numeric: tabular-nums; }
+.cam-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; }
+#cams.off svg { filter: grayscale(1) brightness(0.55); }
+@keyframes blink { 50% { opacity: 0.25; } }
+/* second pass: header band, plot cards with gauges, bigger tap targets */
+.top { background: var(--hero); color: var(--hero-fg); border-radius: 16px; padding: 16px; align-items: center; }
+.top h1 { font-size: 1.25rem; }
+.top .muted { color: inherit; opacity: 0.8; }
+.top .badge { background: rgba(255, 255, 255, 0.18); color: inherit; }
+.sig { background: rgba(255, 255, 255, 0.14); border: 0; color: inherit; }
+.sig .bars i { background: rgba(255, 255, 255, 0.3); }
+.sig .bars i.on { background: #7be0a8; }
+.sig.off { background: rgba(255, 90, 80, 0.28); color: #ffe1de; border: 0; }
+.sig.off .bars i.on { background: #ffb4ad; }
+.panel { border-radius: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+.tile { border-radius: 12px; }
+.tile .val.small-val { font-size: 1.05rem; line-height: 1.4; }
+.btn { min-height: 44px; }
+.btn.go { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.stop { background: var(--tint-water); color: var(--water); border-color: var(--water); }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+
+.plots { display: flex; flex-direction: column; gap: 12px; }
+.plots.stale { opacity: 0.6; }
+.plotcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: center; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+.plotcard .btn { grid-column: 1 / -1; }
+.pc-name { font-family: var(--font-display); font-weight: 600; font-size: 1.125rem; line-height: 1.3; }
+.pc-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.gauge { flex: none; display: block; }
+.gauge .g-track { fill: none; stroke: var(--line); stroke-width: 9; }
+.gauge .g-val { fill: none; stroke: var(--water); stroke-width: 9; stroke-linecap: round; }
+.gauge.low .g-val { stroke: var(--warn); }
+.gauge .g-num { font-family: var(--font-display); font-size: 22px; font-weight: 600; fill: var(--fg); }
+.gauge .g-unit { font-size: 10px; fill: var(--muted); }
+.plotsense { gap: 10px; }
+.ps-top { display: flex; align-items: center; gap: 14px; }
+.npkrow { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+/* PIN lock screen */
+.topr { display: flex; align-items: center; gap: 8px; }
+.lockbtn { font: inherit; font-size: 0.8125rem; padding: 6px 12px; min-height: 34px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.14); color: inherit; cursor: pointer; }
+.lockbtn:focus-visible, .keys button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.lock { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: var(--hero); color: var(--hero-fg);
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.locked .lock { display: flex; }
+.locked .wrap, .locked .tabs { visibility: hidden; }
+.lock-card { width: 100%; max-width: 300px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.lock-title { font-family: var(--font-display); font-weight: 600; font-size: 1.5rem; }
+.dots { display: flex; gap: 14px; height: 16px; margin-top: 4px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; opacity: 0.7; }
+.dots i.on { background: currentColor; opacity: 1; }
+.lock-msg { min-height: 1.5em; font-size: 0.875rem; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.keys button { min-height: 58px; border-radius: 16px; border: 0; background: rgba(255, 255, 255, 0.14); color: inherit; font-family: var(--font-display); font-weight: 600; font-size: 1.5rem; cursor: pointer; }
+.keys button:active { background: rgba(255, 255, 255, 0.3); }
+.keys .del { font-size: 0.9375rem; font-family: var(--font-body); font-weight: 500; }
+.shake { animation: shake 0.35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .plan .pipe.flow, .plan .on .spray, .cam-live::before { animation: none; } }
+
+.alerts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.alerts li { padding: 8px 12px; border-radius: 8px; background: var(--tint-warn); color: var(--warn); font-weight: 500; font-size: 0.875rem; }
+.allgood { padding: 8px 12px; border-radius: 8px; background: var(--tint-good); color: var(--good); font-weight: 500; font-size: 0.875rem; }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rows li:first-child { border-top: 0; }
+.rows .txt { min-width: 0; }
+.rows .name { font-weight: 500; }
+.state-on { color: var(--good); font-weight: 500; }
+.state-busy { color: var(--warn); font-weight: 500; }
+
+.sw { flex: none; width: 52px; height: 30px; border-radius: 999px; border: 0; background: var(--line); position: relative; cursor: pointer; transition: background 0.15s; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,0.3); transition: transform 0.15s; }
+.sw[aria-checked="true"] { background: var(--accent); }
+.sw[aria-checked="true"]::after { transform: translateX(22px); }
+.sw:disabled { opacity: 0.5; cursor: wait; }
+.sw:focus-visible, .btn:focus-visible, .tabs a:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
+.btn { font: inherit; font-weight: 500; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.link { font-size: 0.8125rem; color: var(--accent); text-decoration: none; font-weight: 500; }
+
+.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.log li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 8px; font-size: 0.875rem; }
+.log time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.log .warn { color: var(--warn); }
+.log .crit { color: var(--crit); }
+.log .auto { color: var(--water); }
+.foot { font-size: 0.8125rem; color: var(--muted); margin: 0; }
+
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line); display: flex; justify-content: center;
+  padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+.tabs nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: 640px; }
+.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 0.75rem; font-weight: 500; }
+.tabs a[aria-current="page"] { color: var(--accent); background: var(--tint-good); }
+.tabs svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .sw, .sw::after { transition: none; } }
+</style>
+</head>
+<body>
+
+<script>try{if(!sessionStorage.getItem('sf-unlocked'))document.documentElement.classList.add('locked')}catch(e){document.documentElement.classList.add('locked')}</script>
+<svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"></svg>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>ฟาร์มตัวอย่าง แปลงผัก 1<span class="badge">ข้อมูลจำลอง</span></h1>
+      <div class="muted small">ควบคุมผ่านสัญญาณมือถือ 4G · ตัวควบคุมหน้าฟาร์ม FARM-01</div>
+    </div>
+    <div class="topr"><div class="sig" id="sig"></div><button type="button" class="lockbtn" id="lockBtn">ล็อก</button></div>
+  </div>
+  <div id="banner"></div>
+
+  <main>
+    <!-- ภาพรวม -->
+    <section class="page" id="page-home" aria-label="ภาพรวม">
+      <div id="alerts"></div>
+      <div class="plots" id="homePlots"></div>
+      <div class="sensors" id="miniTiles"></div>
+      <div class="panel">
+        <header><h2>อุปกรณ์ที่เปิดอยู่</h2><a class="link" href="#control">ไปสั่งงาน</a></header>
+        <div id="onList" class="small"></div>
+      </div>
+      <div class="panel">
+        <header><h2>ล่าสุด</h2><a class="link" href="#log">ดูทั้งหมด</a></header>
+        <ul class="log" id="logMini"></ul>
+      </div>
+    </section>
+
+    <!-- เซนเซอร์ -->
+    <section class="page" id="page-sensors" aria-label="เซนเซอร์" hidden>
+      <div class="panel">
+        <header><h2>ค่าจากเซนเซอร์</h2><span class="small muted" id="updated"></span></header>
+        <div class="sensors" id="sensors"></div>
+      </div>
+    </section>
+
+    <!-- สั่งงาน -->
+    <section class="page" id="page-control" aria-label="สั่งงานอุปกรณ์" hidden>
+      <div class="panel">
+        <header><h2>แปลนสวน</h2></header>
+        <p class="small muted" style="margin:0 0 8px">กดสวิตช์ของแต่ละอุปกรณ์ในรายการด้านล่างได้เลย แตะอุปกรณ์บนแปลนเพื่อดูว่าเป็นตัวไหน เส้นน้ำเงินคือน้ำที่กำลังไหล</p>
+        <svg class="plan" id="plan" viewBox="0 0 360 440" role="group" aria-label="แปลนสวนและอุปกรณ์"></svg>
+        <div id="devices"></div>
+      </div>
+      <div class="panel">
+        <header><h2>ทดลองใช้งาน</h2></header>
+        <p class="small muted" style="margin:0 0 10px">ลองตัดสัญญาณเพื่อดูว่าแอพทำอย่างไรเมื่อสั่งงานไม่ได้ ค่าเซนเซอร์ในหน้านี้เปลี่ยนเร็วกว่าของจริงเพื่อให้เห็นผลทันที</p>
+        <button class="btn" id="btnNet" type="button"></button>
+      </div>
+    </section>
+
+    <!-- กล้อง -->
+    <section class="page" id="page-cameras" aria-label="กล้อง" hidden>
+      <div class="panel">
+        <header><h2>กล้องในฟาร์ม</h2><span class="small muted">2 มุมมอง</span></header>
+        <div id="cams"></div>
+      </div>
+      <p class="foot">ภาพในหน้านี้เป็นภาพวาดจำลอง ยังไม่ใช่ภาพสดจากกล้องจริง ตำแหน่งและทิศของกล้องดูได้บนแปลนในหน้าสั่งงาน</p>
+    </section>
+
+    <!-- อัตโนมัติ -->
+    <section class="page" id="page-auto" aria-label="ทำงานอัตโนมัติ" hidden>
+      <div class="panel">
+        <header><h2>ทำงานอัตโนมัติ</h2></header>
+        <ul class="rows" id="rules"></ul>
+        <div class="small muted" style="margin-top:8px">กติกาเหล่านี้ทำงานที่ตัวควบคุมหน้าฟาร์ม จึงยังทำงานต่อแม้สัญญาณมือถือหลุด</div>
+      </div>
+    </section>
+
+    <!-- บันทึก -->
+    <section class="page" id="page-log" aria-label="บันทึกการทำงาน" hidden>
+      <div class="panel">
+        <header><h2>บันทึกการทำงาน</h2></header>
+        <ul class="log" id="log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <p class="foot">หน้านี้เป็นต้นแบบหน้าจอ ยังไม่ได้เชื่อมต่ออุปกรณ์จริง ตัวเลขทั้งหมดมาจากการจำลอง</p>
+</div>
+
+<div class="tabs">
+  <nav aria-label="เมนูหลัก">
+    <a href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>ภาพรวม</a>
+    <a href="#sensors" data-tab="sensors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5V5a2 2 0 114 0v9.5a4 4 0 11-4 0z"/></svg>เซนเซอร์</a>
+    <a href="#control" data-tab="control"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg>สั่งงาน</a>
+    <a href="#cameras" data-tab="cameras"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="12" cy="14" r="3.5"/><path d="M8 8l1.5-3h5L16 8"/></svg>กล้อง</a>
+    <a href="#auto" data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v4h-4"/></svg>อัตโนมัติ</a>
+    <a href="#log" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>บันทึก</a>
+  </nav>
+</div>
+
+<div class="lock" id="lock" role="dialog" aria-modal="true" aria-label="ใส่รหัสเข้า">
+  <div class="lock-card" id="lockCard">
+    <div class="lock-title">สมาร์ทฟาร์ม</div>
+    <div class="small">ใส่รหัสเข้า 6 หลัก</div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="lock-msg" id="lockMsg" role="status" aria-live="polite"></div>
+    <div class="keys" id="keys">
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+      <span></span><button type="button" data-k="0">0</button><button type="button" class="del" data-k="del" aria-label="ลบตัวเลขล่าสุด">ลบ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+  var time = function (d) { return (d || new Date()).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); };
+  var PAGES = ['home', 'sensors', 'control', 'cameras', 'auto', 'log'];
+
+  var DEVS = [
+    { id: 'pump', name: 'ปั๊มน้ำหลัก', sub: 'ส่งน้ำจากถังไปยังวาล์วแปลง' },
+    { id: 'zoneA', name: 'วาล์วแปลงใน', sub: 'ต้นหอม ผักชี แตงกวา ใบเตย' },
+    { id: 'zoneB', name: 'วาล์วแปลงนอก', sub: 'พริก มะนาว ข่า ตะไคร้' }
+  ];
+  var RULES = [
+    { id: 'waterA', text: 'รดน้ำแปลงในเมื่อดินแห้งกว่า 35% และหยุดเมื่อถึง 60%' },
+    { id: 'waterB', text: 'รดน้ำแปลงนอกเมื่อดินแห้งกว่า 35% และหยุดเมื่อถึง 60%' },
+    { id: 'tank', text: 'ปิดปั๊มเมื่อน้ำในถังเหลือต่ำกว่า 15%' }
+  ];
+
+  var real = { soilA: 46, soilB: 40, temp: 31.2, light: 18000, nA: 42, pA: 18, kA: 130, nB: 36, pB: 15, kB: 115, tank: 72, dev: { pump: false, zoneA: false, zoneB: false } };
+  var shown = clone(real), shownAt = new Date();
+  var online = true, busy = {}, rules = { waterA: true, waterB: true, tank: true }, auto = { zoneA: false, zoneB: false };
+  var logs = [], sel = 'pump', hist = { soilA: [], soilB: [] };
+  for (var i = 0; i < 30; i++) {
+    hist.soilA.push(real.soilA + 2 - i * 0.08 + Math.sin(i) * 0.4);
+    hist.soilB.push(real.soilB + 4 - i * 0.14 + Math.cos(i) * 0.4);
+  }
+
+  function devName(id) { return DEVS.filter(function (x) { return x.id === id; })[0].name; }
+  function addLog(msg, kind) {
+    logs.unshift({ t: time(), m: msg, k: kind || '' });
+    logs = logs.slice(0, 20);
+    renderLog();
+  }
+  function setDev(id, val, why, kind) {
+    if (real.dev[id] === val) return;
+    real.dev[id] = val;
+    addLog(why + ': ' + (val ? 'เปิด' : 'ปิด') + devName(id), kind);
+  }
+  function pill(cls, text) { return '<span class="pill ' + cls + '">' + text + '</span>'; }
+
+  var PLOTS = [
+    { key: 'soilA', n: 'nA', p: 'pA', k: 'kA', zone: 'zoneA', name: 'แปลงใน', crops: 'ต้นหอม ผักชี แตงกวา ใบเตย' },
+    { key: 'soilB', n: 'nB', p: 'pB', k: 'kB', zone: 'zoneB', name: 'แปลงนอก', crops: 'พริก มะนาว ข่า ตะไคร้' }
+  ];
+  function setHtml(el, html) { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } }
+  function soilPill(v) { return v < 35 ? pill('warn', 'แห้ง') : v > 70 ? pill('water', 'ชื้นมาก') : pill('good', 'พอดี'); }
+  function nutLow(s, pl) { return s[pl.n] < 30 || s[pl.p] < 10 || s[pl.k] < 100; }
+  function nutPill(s, pl) { return nutLow(s, pl) ? pill('warn', 'เริ่มขาดธาตุ') : pill('good', 'พอดี'); }
+  function npkHtml(s, pl) {
+    return '<div class="npk"><span><b>' + s[pl.n].toFixed(0) + '</b>N ไนโตรเจน</span><span><b>' + s[pl.p].toFixed(0) + '</b>P ฟอสฟอรัส</span><span><b>' + s[pl.k].toFixed(0) + '</b>K โพแทสเซียม</span></div>';
+  }
+  function soilState(v) { return v < 35 ? 'low' : v > 70 ? 'high' : 'ok'; }
+
+  function pills(s) {
+    return {
+      temp: s.temp > 34 ? pill('warn', 'ร้อน') : pill('good', 'ปกติ'),
+      tank: s.tank < 15 ? pill('crit', 'ใกล้หมด') : s.tank < 30 ? pill('warn', 'เหลือน้อย') : pill('good', 'เพียงพอ'),
+      light: s.light < 8000 ? pill('warn', 'แสงน้อย') : s.light > 60000 ? pill('warn', 'แสงจัด') : pill('good', 'พอดี')
+    };
+  }
+
+  function gauge(v, size) {
+    v = Math.round(clamp(v, 0, 100));
+    var c = 2 * Math.PI * 32, off = c * (1 - v / 100);
+    return '<svg class="gauge ' + soilState(v) + '" viewBox="0 0 80 80" width="' + size + '" height="' + size + '" role="img" aria-label="ความชื้นดิน ' + v + ' เปอร์เซ็นต์">' +
+      '<circle class="g-track" cx="40" cy="40" r="32"/>' +
+      '<circle class="g-val" cx="40" cy="40" r="32" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 40 40)"/>' +
+      '<text class="g-num" x="40" y="43" text-anchor="middle">' + v + '</text><text class="g-unit" x="40" y="56" text-anchor="middle">%</text></svg>';
+  }
+
+  function renderSig() {
+    var n = online ? 4 : 0, b = '';
+    for (var i = 1; i <= 4; i++) b += '<i class="' + (i <= n ? 'on' : '') + '" style="height:' + (i * 25) + '%"></i>';
+    var el = $('sig');
+    el.className = 'sig' + (online ? '' : ' off');
+    el.innerHTML = '<span class="bars" aria-hidden="true">' + b + '</span><span>' + (online ? '4G · -71 dBm' : 'ไม่มีสัญญาณ') + '</span>';
+    $('banner').innerHTML = online ? '' : '<div class="banner" role="status">ไม่มีสัญญาณ ส่งคำสั่งไม่ได้ และกำลังแสดงค่าล่าสุดเมื่อ ' + time(shownAt) + '</div>';
+    $('btnNet').textContent = online ? 'ทดลองตัดสัญญาณ' : 'กลับมาออนไลน์';
+  }
+
+  function spark(arr) {
+    var w = 120, h = 40, pts = arr.map(function (v, i) {
+      return (i / (arr.length - 1) * w).toFixed(1) + ',' + (h - 4 - v / 100 * (h - 8)).toFixed(1);
+    });
+    var last = pts[pts.length - 1].split(',');
+    var ty = (h - 4 - 35 / 100 * (h - 8)).toFixed(1);
+    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" role="img" aria-label="กราฟความชื้นดินย้อนหลัง">' +
+      '<line x1="0" x2="' + w + '" y1="' + ty + '" y2="' + ty + '" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>' +
+      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--water)" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+      '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="3" fill="var(--water)"/></svg>';
+  }
+
+  function renderSensors() {
+    var s = shown, p = pills(s);
+    var plots = PLOTS.map(function (pl) {
+      var wet = s.dev.pump && s.dev[pl.zone];
+      return '<div class="tile wide plotsense"><div class="ps-top">' + gauge(s[pl.key], 72) +
+        '<div class="pc-body"><span class="lbl">ความชื้นดิน ' + pl.name + '</span><div class="small muted">' + pl.crops + '</div>' +
+        '<div class="pills">' + soilPill(s[pl.key]) + (wet ? '<span class="pill water">กำลังรดน้ำ</span>' : '') + '</div></div></div>' +
+        spark(hist[pl.key]) + '<div class="small muted">กราฟย้อนหลัง เส้นประคือเกณฑ์ 35%</div>' +
+        '<div class="npkrow"><span class="lbl">แร่ธาตุในดิน ' + pl.name + ' (mg/kg)</span>' + npkHtml(s, pl) + nutPill(s, pl) + '</div></div>';
+    }).join('');
+    $('sensors').className = 'sensors' + (online ? '' : ' stale');
+    setHtml($('sensors'), plots +
+      '<div class="tile"><span class="lbl">น้ำในถัง</span><span class="val">' + s.tank.toFixed(0) + '<small>%</small></span>' + p.tank + '<div class="meter"><b style="width:' + s.tank.toFixed(0) + '%"></b></div></div>' +
+      '<div class="tile"><span class="lbl">อุณหภูมิอากาศ</span><span class="val">' + s.temp.toFixed(1) + '<small>°C</small></span>' + p.temp + '</div>' +
+      '<div class="tile wide"><span class="lbl">ความเข้มแสง</span><span class="val">' + Math.round(s.light).toLocaleString('th-TH') + '<small>lux</small></span>' + p.light + '</div>');
+    $('updated').textContent = (online ? 'อัปเดต ' : 'ค่าล่าสุด ') + time(shownAt);
+    updateTank();
+  }
+
+  function renderHome() {
+    var s = shown, p = pills(s), a = [];
+    PLOTS.forEach(function (pl) { if (s[pl.key] < 35) a.push('ดิน' + pl.name + 'แห้ง ความชื้น ' + s[pl.key].toFixed(0) + '%'); });
+    if (s.tank < 30) a.push('น้ำในถังเหลือ ' + s.tank.toFixed(0) + '%');
+    if (s.temp > 34) a.push('อุณหภูมิสูง ' + s.temp.toFixed(1) + '°C');
+    PLOTS.forEach(function (pl) { if (nutLow(s, pl)) a.push('แร่ธาตุในดิน' + pl.name + 'เริ่มต่ำ'); });
+    setHtml($('alerts'), a.length ? '<ul class="alerts">' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '<div class="allgood">ทุกอย่างปกติ · อัปเดต ' + time(shownAt) + '</div>');
+
+    $('homePlots').className = 'plots' + (online ? '' : ' stale');
+    setHtml($('homePlots'), PLOTS.map(function (pl) {
+      var v = s[pl.key], wet = s.dev.pump && s.dev[pl.zone], b = busy.pump || busy[pl.zone];
+      return '<div class="plotcard">' + gauge(v, 84) +
+        '<div class="pc-body"><div class="pc-name">' + pl.name + '</div><div class="small muted">' + pl.crops + '</div>' +
+        '<div class="small">ธาตุ N ' + s[pl.n].toFixed(0) + ' · P ' + s[pl.p].toFixed(0) + ' · K ' + s[pl.k].toFixed(0) + '</div>' +
+        '<div class="pills">' + soilPill(v) + (nutLow(s, pl) ? pill('warn', 'เริ่มขาดธาตุ') : '') + (wet ? '<span class="pill water">กำลังรดน้ำ</span>' : '') + '</div></div>' +
+        '<button type="button" class="btn ' + (wet ? 'stop' : 'go') + '" data-water="' + pl.zone + '"' + (b ? ' disabled' : '') + '>' + (b ? 'กำลังส่งคำสั่ง…' : wet ? 'หยุดรดน้ำ' : 'รดน้ำตอนนี้') + '</button></div>';
+    }).join(''));
+
+    $('miniTiles').className = 'sensors' + (online ? '' : ' stale');
+    setHtml($('miniTiles'),
+      '<div class="tile"><span class="lbl">น้ำในถัง</span><span class="val">' + s.tank.toFixed(0) + '<small>%</small></span>' + p.tank + '</div>' +
+      '<div class="tile"><span class="lbl">อุณหภูมิ</span><span class="val">' + s.temp.toFixed(1) + '<small>°C</small></span>' + p.temp + '</div>' +
+      '<div class="tile wide"><span class="lbl">ความเข้มแสง</span><span class="val">' + (s.light / 1000).toFixed(1) + '<small>klux</small></span>' + p.light + '</div>');
+
+    var on = DEVS.filter(function (d) { return s.dev[d.id]; }).map(function (d) { return d.name; });
+    setHtml($('onList'), on.length ? on.join(' · ') : '<span class="muted">ปิดทั้งหมด</span>');
+  }
+
+  function stopZone(z, why, kind) {
+    setDev(z, false, why, kind);
+    auto[z] = false;
+    if (!real.dev.zoneA && !real.dev.zoneB) setDev('pump', false, why, kind);
+  }
+
+  function waterNow(zone, on) {
+    if (!online) { addLog('ส่งคำสั่งไม่สำเร็จ ไม่มีสัญญาณถึงตัวควบคุม', 'crit'); return; }
+    busy.pump = true; busy[zone] = true; renderDevices();
+    setTimeout(function () {
+      delete busy.pump; delete busy[zone];
+      if (!online) { addLog('ส่งคำสั่งไม่สำเร็จ สัญญาณหลุดระหว่างส่ง', 'crit'); renderDevices(); return; }
+      if (on) { setDev(zone, true, 'คุณสั่งรดน้ำ'); setDev('pump', true, 'คุณสั่งรดน้ำ'); }
+      else { setDev(zone, false, 'คุณสั่งหยุดรดน้ำ'); if (!real.dev.zoneA && !real.dev.zoneB) setDev('pump', false, 'คุณสั่งหยุดรดน้ำ'); }
+      auto[zone] = false;
+      shown.dev = clone(real.dev);
+      renderDevices();
+    }, 900);
+  }
+
+  function updateTank() {
+    var w = $('tankWater'), t = $('tankPct');
+    if (!w) return;
+    var h = 62 * shown.tank / 100;
+    w.setAttribute('y', (406 - h).toFixed(1));
+    w.setAttribute('height', h.toFixed(1));
+    t.textContent = shown.tank.toFixed(0) + '%';
+  }
+
+  function initDefs() {
+    var pandan = [-52, -30, -9, 11, 31, 53].map(function (a, i) {
+      return '<ellipse cx="0" cy="-3" rx="2.3" ry="12" transform="rotate(' + a + ' 0 9)" fill="' + (i % 2 ? '#46b46c' : '#2f9a58') + '"/>';
+    }).join('');
+    $('defs').innerHTML = '<defs>' +
+        '<g id="p-onion"><path d="M0 9L-7 -12M0 9L-3.5 -14M0 9L0 -14.5M0 9L3.5 -14M0 9L7 -12" stroke="#3f9b45" stroke-width="2.2" stroke-linecap="round" fill="none"/><ellipse cx="0" cy="7" rx="3.8" ry="3.4" fill="#f4f1e4" stroke="#cfd6b8" stroke-width="0.6"/></g>' +
+        '<g id="p-cori"><path d="M0 9L-6 -6M0 9L0 -10M0 9L6 -6M0 9L-8 0M0 9L8 0" stroke="#4a9a46" stroke-width="1" fill="none"/><circle cx="-6" cy="-6" r="3.6" fill="#5fb85a"/><circle cx="0" cy="-10" r="3.6" fill="#79cf68"/><circle cx="6" cy="-6" r="3.6" fill="#5fb85a"/><circle cx="-8" cy="0" r="3.4" fill="#79cf68"/><circle cx="8" cy="0" r="3.4" fill="#79cf68"/><circle cx="-2.5" cy="-3" r="3.2" fill="#8fdc7a"/><circle cx="3" cy="-2" r="3.2" fill="#5fb85a"/></g>' +
+        '<g id="p-cuc"><path d="M0 -2C-6 -14 -14 -6 -9 0C-14 4 -6 8 0 4C6 8 14 4 9 0C14 -6 6 -14 0 -2Z" fill="#4aa34d" stroke="#2f7d36" stroke-width="0.8"/><path d="M0 4V-8" stroke="#2f7d36" stroke-width="0.8" fill="none"/><g transform="translate(7 3) rotate(-25)"><rect x="-2.8" y="-6.5" width="5.6" height="13" rx="2.8" fill="#2f8a3a"/><rect x="-0.6" y="-5.5" width="1.2" height="11" fill="#8fd16a"/></g><circle cx="-8" cy="-8" r="2.2" fill="#ffd23f"/></g>' +
+        '<g id="p-pandan">' + pandan + '</g>' +
+        '<g id="p-chili"><path d="M0 9V-4" stroke="#6b8f3c" stroke-width="1.6" fill="none"/><ellipse cx="-6" cy="-3" rx="4.2" ry="2.4" transform="rotate(-30 -6 -3)" fill="#4fa845"/><ellipse cx="6" cy="-5" rx="4.2" ry="2.4" transform="rotate(30 6 -5)" fill="#4fa845"/><ellipse cx="-4" cy="-9" rx="4" ry="2.3" transform="rotate(-25 -4 -9)" fill="#5db84f"/><ellipse cx="4" cy="-11" rx="4" ry="2.3" transform="rotate(25 4 -11)" fill="#4fa845"/><ellipse cx="0" cy="-14" rx="2.4" ry="3.6" fill="#5db84f"/><path d="M-7 0Q-9 6 -6 8M7 0Q9 6 6 8" stroke="#e03a2f" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M3 1Q4 6 2 8" stroke="#7cc243" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>' +
+        '<g id="p-lime"><rect x="-1.5" y="3" width="3" height="6" fill="#7a5230"/><circle cx="0" cy="-4" r="10" fill="#3d8f44"/><circle cx="-5" cy="-6" r="6" fill="#55a857"/><circle cx="5" cy="-1" r="5" fill="#357f3d"/>' +
+          '<circle cx="-4" cy="-1" r="2.6" fill="#b6dc3a" stroke="#7fa91f" stroke-width="0.6"/><circle cx="4" cy="-8" r="2.6" fill="#b6dc3a" stroke="#7fa91f" stroke-width="0.6"/><circle cx="6" cy="2" r="2.6" fill="#b6dc3a" stroke="#7fa91f" stroke-width="0.6"/><circle cx="-7" cy="-8" r="2.6" fill="#b6dc3a" stroke="#7fa91f" stroke-width="0.6"/></g>' +
+        '<g id="p-gal"><path d="M0 9V-12" stroke="#8aa84a" stroke-width="1.6" fill="none"/><ellipse cx="0" cy="8.5" rx="4" ry="2" fill="#e9a9a0"/><ellipse cx="-6" cy="-8" rx="6.5" ry="2.4" transform="rotate(-35 -6 -8)" fill="#3f9650"/><ellipse cx="6" cy="-4" rx="6.5" ry="2.4" transform="rotate(35 6 -4)" fill="#3f9650"/><ellipse cx="-6" cy="-1" rx="6.5" ry="2.4" transform="rotate(-30 -6 -1)" fill="#4aa85b"/><ellipse cx="6" cy="-11" rx="6.5" ry="2.4" transform="rotate(30 6 -11)" fill="#4aa85b"/><ellipse cx="0" cy="-13" rx="2.4" ry="5" fill="#3f9650"/></g>' +
+        '<g id="p-lemon"><path d="M0 9Q-2 -4 -9 -12M0 9Q-1 -6 -4 -14M0 9Q0 -8 1 -15M0 9Q2 -6 5 -14M0 9Q3 -4 10 -11M0 9Q-3 0 -11 -5M0 9Q3 1 11 -3" stroke="#8cc152" stroke-width="1.6" stroke-linecap="round" fill="none"/><rect x="-3" y="3" width="6" height="6" rx="2" fill="#dfe7a8"/></g>' +
+      '</defs>';
+  }
+
+  var CAMS = [{ n: 1, name: 'กล้อง 1', view: 'มุมแปลงใน' }, { n: 2, name: 'กล้อง 2', view: 'มุมแปลงนอก' }];
+
+  function camScene(n) {
+    var Yb = function (k) { return 62 + 108 * k; };
+    var P = function (x, y) { return x.toFixed(1) + ',' + y.toFixed(1); };
+    var o = '<rect width="320" height="180" fill="#cfe7f3"/><rect y="40" width="320" height="22" fill="#e3f1f6"/>' +
+      '<ellipse cx="40" cy="58" rx="60" ry="14" fill="#4e8a55"/><ellipse cx="150" cy="60" rx="70" ry="11" fill="#5a9a60"/><ellipse cx="270" cy="58" rx="64" ry="15" fill="#4e8a55"/>' +
+      '<rect y="60" width="320" height="120" fill="#6fa860"/>';
+    for (var x = 6; x < 320; x += 26) o += '<rect x="' + x + '" y="53" width="2.5" height="10" fill="#b98a55"/>';
+    o += '<rect y="56" width="320" height="1.6" fill="#b98a55"/><rect y="60" width="320" height="1.6" fill="#b98a55"/>';
+    if (n === 1) {
+      var offs = [-105, -35, 35, 105], ids = ['p-onion', 'p-cori', 'p-cuc', 'p-pandan'];
+      var X = function (off, k) { return 160 + off * k * 1.1; };
+      var hw = function (k) { return 15 * k * 1.1; };
+      o += '<polygon fill="#7d5d3c" points="' + [P(X(-150, 0.2), Yb(0.2)), P(X(150, 0.2), Yb(0.2)), P(X(150, 1.1), Yb(1.1)), P(X(-150, 1.1), Yb(1.1))].join(' ') + '"/>';
+      offs.forEach(function (off) {
+        o += '<polygon fill="#5f4129" points="' + [P(X(off, 0.2) - hw(0.2), Yb(0.2)), P(X(off, 0.2) + hw(0.2), Yb(0.2)), P(X(off, 1.1) + hw(1.1), Yb(1.1)), P(X(off, 1.1) - hw(1.1), Yb(1.1))].join(' ') + '"/>';
+      });
+      [0.28, 0.38, 0.5, 0.64, 0.8, 0.98].forEach(function (k) {
+        var sc = k * 2.1;
+        offs.forEach(function (off, i) {
+          o += '<use href="#' + ids[i] + '" transform="translate(' + X(off, k).toFixed(1) + ' ' + (Yb(k) - 9 * sc).toFixed(1) + ') scale(' + sc.toFixed(2) + ')"/>';
+        });
+      });
+    } else {
+      [['p-lemon', 0.4], ['p-gal', 0.58], ['p-lime', 0.78], ['p-chili', 1]].forEach(function (r) {
+        var k = r[1], sc = k * 1.9;
+        [-1, 0, 1].forEach(function (j) {
+          var px = 160 + j * 88 * k;
+          o += '<ellipse cx="' + px.toFixed(1) + '" cy="' + Yb(k).toFixed(1) + '" rx="' + (14 * sc).toFixed(1) + '" ry="' + (3.6 * sc).toFixed(1) + '" fill="#6b4a2f" fill-opacity="0.6"/>' +
+            '<use href="#' + r[0] + '" transform="translate(' + px.toFixed(1) + ' ' + (Yb(k) - 9 * sc).toFixed(1) + ') scale(' + sc.toFixed(2) + ')"/>';
+        });
+      });
+    }
+    return '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="ภาพจำลองจากกล้อง ' + n + '">' + o + '</svg>';
+  }
+
+  function updateCams() {
+    var c = $('cams');
+    if (!c) return;
+    c.className = online ? '' : 'off';
+    Array.prototype.forEach.call(c.querySelectorAll('.cam-live'), function (el) {
+      el.textContent = online ? 'สด' : 'ขาดสัญญาณ';
+      el.className = 'cam-live' + (online ? '' : ' off');
+    });
+    var t = (online ? new Date() : shownAt).toLocaleTimeString('th-TH', { hour12: false });
+    Array.prototype.forEach.call(c.querySelectorAll('.cam-time'), function (el) { el.textContent = t; });
+  }
+
+  function renderCams() {
+    $('cams').innerHTML = CAMS.map(function (c) {
+      return '<figure class="cam"><div class="cam-view">' + camScene(c.n) +
+        '<span class="cam-live"></span><span class="cam-name">' + c.name + ' · ' + c.view + '</span><span class="cam-time"></span></div>' +
+        '<figcaption class="cam-bar"><span class="small muted">' + c.view + ' · ภาพจำลอง</span><button type="button" class="btn" data-snap="' + c.n + '">ถ่ายภาพ</button></figcaption></figure>';
+    }).join('');
+    updateCams();
+  }
+
+  function renderPlan() {
+    var d = shown.dev, p = d.pump;
+    var cls = function (id) { return 'dev' + (d[id] ? ' on' : '') + (sel === id ? ' sel' : ''); };
+    var lab = function (id) { return devName(id) + (d[id] ? ' เปิดอยู่' : ' ปิดอยู่'); };
+    var g = function (id) { return ' class="' + cls(id) + '" data-dev="' + id + '" tabindex="0" role="button" aria-label="' + lab(id) + '"'; };
+    var pipe = function (path, on) { return '<path class="pipe' + (on ? ' flow' : '') + '" d="' + path + '"/>'; };
+    var tag = function (x, y, t) {
+      var w = t.length * 6.2 + 14;
+      return '<g class="tag"><rect x="' + (x - w / 2).toFixed(1) + '" y="' + (y - 12) + '" width="' + w.toFixed(1) + '" height="17" rx="8.5"/><text x="' + x + '" y="' + y + '" text-anchor="middle">' + t + '</text></g>';
+    };
+    var camIcon = function (x, y, n, cone) {
+      return '<a href="#cameras" aria-label="กล้อง ' + n + '"><path class="fov" d="' + cone + '"/><g transform="translate(' + x + ' ' + y + ')"><rect class="camb" x="-10" y="-7" width="20" height="14" rx="3"/><circle class="caml" cx="-3" cy="0" r="4.5"/><text class="camn" x="6" y="3" text-anchor="middle">' + n + '</text></g></a>';
+    };
+    var valve = function (cy, letter) {
+      return '<circle class="vbody" cx="326" cy="' + cy + '" r="11"/><circle class="wheel" cx="326" cy="' + cy + '" r="7.5"/>' +
+        '<path class="spoke" d="M318.5 ' + cy + 'H333.5M326 ' + (cy - 7.5) + 'V' + (cy + 7.5) + '"/>' +
+        '<text class="vl" x="344" y="' + (cy + 4) + '" text-anchor="middle">' + letter + '</text>';
+    };
+
+    var ROWS_A = [['p-onion', 'ต้นหอม', 46], ['p-cori', 'ผักชี', 72], ['p-cuc', 'แตงกวา', 98], ['p-pandan', 'ใบเตย', 124]];
+    var ROWS_B = [['p-chili', 'พริก ×3', 224], ['p-lime', 'มะนาว ×3', 250], ['p-gal', 'ข่า ×3', 276], ['p-lemon', 'ตะไคร้ ×3', 302]];
+    var rowsA = '', tagsA = '', rowsB = '', tagsB = '', sprays = '';
+    ROWS_A.forEach(function (r) {
+      var y = r[2], plants = '';
+      for (var i = 0; i < 9; i++) plants += '<use href="#' + r[0] + '" x="' + (106 + i * 22) + '" y="' + (y + 4) + '"/>';
+      rowsA += '<rect class="crest" x="92" y="' + y + '" width="208" height="16" rx="8"/><rect class="wet" x="92" y="' + y + '" width="208" height="16" rx="8"/>' + plants;
+      tagsA += tag(62, y + 13, r[1]);
+    });
+    ROWS_B.forEach(function (r) {
+      var y = r[2];
+      [140, 205, 270].forEach(function (x) {
+        rowsB += '<ellipse class="mound" cx="' + x + '" cy="' + (y + 9) + '" rx="13" ry="4"/><use href="#' + r[0] + '" transform="translate(' + x + ' ' + y + ') scale(1.1)"/>';
+        sprays += '<circle class="spray" cx="' + x + '" cy="' + y + '" r="20"/>';
+      });
+      tagsB += tag(62, y + 4, r[1]);
+    });
+
+    $('plan').innerHTML =
+      '<defs>' +
+        '<clipPath id="tankClip"><rect x="34" y="344" width="56" height="62" rx="6"/></clipPath>' +
+        '<pattern id="grass" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M3 11l1-5M8 12l1-6M11 6l1-3" style="stroke:var(--tree);stroke-opacity:0.28;stroke-width:1.2;fill:none;stroke-linecap:round"/></pattern>' +
+      '</defs>' +
+      '<rect class="ground" x="8" y="8" width="344" height="424" rx="10"/>' +
+      '<rect x="8" y="8" width="344" height="424" rx="10" fill="url(#grass)"/>' +
+      '<rect class="orch" x="24" y="190" width="288" height="140" rx="8"/>' +
+      '<rect class="plot" x="24" y="24" width="288" height="150" rx="6"/>' +
+      pipe('M94 375H201', p) +
+      pipe('M258 375H326V316', p && (d.zoneA || d.zoneB)) +
+      pipe('M326 316V152', p && d.zoneA) +
+      pipe('M326 316H40', p && d.zoneB) +
+      pipe('M326 152H40', p && d.zoneA) +
+      '<rect class="tankbody" x="30" y="340" width="64" height="70" rx="12"/>' +
+      '<path class="tankrib" d="M30 358H94M30 376H94M30 394H94"/>' +
+      '<rect class="water" id="tankWater" clip-path="url(#tankClip)" x="34" y="406" width="56" height="0"/>' +
+      '<ellipse class="tanklid" cx="62" cy="341" rx="22" ry="5"/>' +
+      '<text class="pct" id="tankPct" x="62" y="385" text-anchor="middle"></text>' +
+      '<g' + g('zoneA') + '><rect class="ring" x="36" y="40" width="262" height="104" rx="8"/>' + rowsA + valve(152, 'A') + '</g>' +
+      '<g' + g('zoneB') + '><rect class="ring" x="32" y="198" width="272" height="116" rx="8"/>' + sprays + rowsB + valve(316, 'B') + '</g>' +
+      '<g' + g('pump') + '><rect class="ring" x="195" y="351" width="70" height="48" rx="8"/>' +
+        '<rect class="motor" x="224" y="364" width="34" height="22" rx="4"/><path class="fin" d="M231 366v18M237 366v18M243 366v18M249 366v18"/>' +
+        '<circle class="casing" cx="214" cy="375" r="13"/><circle class="hub" cx="214" cy="375" r="4"/><circle class="led" cx="254" cy="360" r="3.4"/></g>' +
+      camIcon(298, 17, 1, 'M298 24L160 62L236 148Z') + camIcon(298, 203, 2, 'M298 210L150 238L222 300Z') +
+      tagsA + tagsB + tag(86, 168, 'แปลงใน') + tag(78, 196, 'แปลงนอก') + tag(230, 420, 'ปั๊มน้ำ') + tag(62, 426, 'ถังน้ำ');
+  }
+
+  function renderDevices(focus) {
+    $('devices').innerHTML = '<ul class="rows">' + DEVS.map(function (d) {
+      var on = shown.dev[d.id], b = busy[d.id];
+      var st = b ? '<span class="state-busy">กำลังส่งคำสั่ง…</span>' : on ? '<span class="state-on">เปิดอยู่</span>' : '<span class="muted">ปิดอยู่</span>';
+      return '<li' + (d.id === sel ? ' class="selrow"' : '') + '><div class="txt"><div class="name">' + d.name + '</div><div class="small muted">' + d.sub + ' · ' + st + '</div></div>' +
+        '<button type="button" class="sw" role="switch" aria-label="' + d.name + '" aria-checked="' + (on ? 'true' : 'false') + '" data-dev="' + d.id + '"' + (b ? ' disabled' : '') + '></button></li>';
+    }).join('') + '</ul>';
+    renderPlan();
+    updateTank();
+    if (focus === true) {
+      var el = document.querySelector('#plan [data-dev="' + sel + '"]');
+      if (el) el.focus();
+    }
+    renderHome();
+  }
+  function renderRules() {
+    $('rules').innerHTML = RULES.map(function (r) {
+      return '<li><div class="txt">' + r.text + '</div><button type="button" class="sw" role="switch" aria-label="' + r.text + '" aria-checked="' + (rules[r.id] ? 'true' : 'false') + '" data-rule="' + r.id + '"></button></li>';
+    }).join('');
+  }
+  function renderLog() {
+    var row = function (l) { return '<li><time>' + l.t + '</time><span class="' + l.k + '">' + l.m + '</span></li>'; };
+    $('log').innerHTML = logs.map(row).join('');
+    $('logMini').innerHTML = logs.slice(0, 3).map(row).join('');
+  }
+
+  function route() {
+    var name = (location.hash || '').replace('#', '');
+    if (PAGES.indexOf(name) < 0) name = 'home';
+    PAGES.forEach(function (p) { $('page-' + p).hidden = p !== name; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (a) {
+      if (a.getAttribute('data-tab') === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+
+  $('devices').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-dev]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-dev');
+    if (!online) { addLog('ส่งคำสั่งไม่สำเร็จ ไม่มีสัญญาณถึง' + devName(id), 'crit'); return; }
+    busy[id] = true; renderDevices();
+    setTimeout(function () {
+      delete busy[id];
+      if (!online) { addLog('ส่งคำสั่งไม่สำเร็จ สัญญาณหลุดระหว่างส่งถึง' + devName(id), 'crit'); renderDevices(); return; }
+      setDev(id, !real.dev[id], 'คุณสั่ง');
+      if (id === 'pump' && !real.dev.pump) { auto.zoneA = false; auto.zoneB = false; }
+      shown.dev = clone(real.dev); renderDevices();
+    }, 900);
+  });
+  $('cams').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-snap]');
+    if (!b) return;
+    var n = b.getAttribute('data-snap');
+    if (!online) { addLog('ถ่ายภาพจากกล้อง ' + n + ' ไม่สำเร็จ ไม่มีสัญญาณ', 'crit'); return; }
+    addLog('ถ่ายภาพจากกล้อง ' + n + ' (ตัวอย่างจำลอง)');
+  });
+  $('homePlots').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-water]');
+    if (!b) return;
+    var z = b.getAttribute('data-water');
+    waterNow(z, !(shown.dev.pump && shown.dev[z]));
+  });
+  function pick(e) {
+    var g = e.target.closest('[data-dev]');
+    if (!g) return;
+    sel = g.getAttribute('data-dev');
+    renderDevices(true);
+  }
+  $('plan').addEventListener('click', pick);
+  $('plan').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); }
+  });
+  $('rules').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-rule]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-rule');
+    rules[id] = !rules[id];
+    addLog((rules[id] ? 'เปิด' : 'ปิด') + 'กติกาอัตโนมัติ: ' + RULES.filter(function (r) { return r.id === id; })[0].text);
+    renderRules();
+  });
+  $('btnNet').addEventListener('click', function () {
+    online = !online;
+    if (online) { shown = clone(real); shownAt = new Date(); addLog('สัญญาณกลับมา ซิงค์ข้อมูลล่าสุดแล้ว'); }
+    else addLog('สัญญาณมือถือหลุด', 'crit');
+    renderSig(); renderSensors(); renderDevices(); updateCams();
+  });
+
+  function tick() {
+    var d = real.dev, a = d.pump && d.zoneA, b = d.pump && d.zoneB, open = (d.zoneA ? 1 : 0) + (d.zoneB ? 1 : 0);
+    real.soilA = clamp(real.soilA + (a ? 1.4 : -0.35), 12, 90);
+    real.soilB = clamp(real.soilB + (b ? 1.2 : -0.5), 12, 90);
+    real.temp = clamp(real.temp + (Math.random() - 0.5) * 0.5 + (31 - real.temp) * 0.02, 26, 38);
+    real.light = clamp(real.light + (Math.random() - 0.5) * 1500, 3000, 70000);
+    var wA = a ? 0.1 : 0, wB = b ? 0.1 : 0;
+    real.nA = clamp(real.nA - 0.01 - wA * 1.5, 10, 80);
+    real.pA = clamp(real.pA - 0.003 - wA * 0.5, 3, 40);
+    real.kA = clamp(real.kA - 0.02 - wA * 4, 40, 200);
+    real.nB = clamp(real.nB - 0.014 - wB * 1.5, 10, 80);
+    real.pB = clamp(real.pB - 0.004 - wB * 0.5, 3, 40);
+    real.kB = clamp(real.kB - 0.026 - wB * 4, 40, 200);
+    real.tank = clamp(real.tank + (d.pump ? -0.3 - 0.4 * open : 0.04), 0, 100);
+
+    if (rules.tank && real.tank < 15 && d.pump) {
+      setDev('pump', false, 'อัตโนมัติ น้ำในถังต่ำกว่า 15%', 'warn');
+      auto.zoneA = false; auto.zoneB = false;
+    }
+    PLOTS.forEach(function (pl) {
+      var z = pl.zone, v = real[pl.key], rk = z === 'zoneA' ? 'waterA' : 'waterB';
+      if (d[z] && d.pump && v >= 85) { stopZone(z, 'อัตโนมัติ ดิน' + pl.name + 'ชุ่มมากแล้ว', 'warn'); return; }
+      if (!rules[rk]) return;
+      if (v < 35 && real.tank >= 15 && !d[z]) {
+        auto[z] = true;
+        setDev(z, true, 'อัตโนมัติ ดิน' + pl.name + 'แห้ง', 'auto');
+        setDev('pump', true, 'อัตโนมัติ ดิน' + pl.name + 'แห้ง', 'auto');
+      } else if (v >= 60 && auto[z] && d[z]) {
+        stopZone(z, 'อัตโนมัติ ดิน' + pl.name + 'ชุ่มแล้ว', 'auto');
+      }
+    });
+
+    var before = JSON.stringify(shown.dev);
+    if (online) {
+      shown = clone(real); shownAt = new Date();
+      PLOTS.forEach(function (pl) { hist[pl.key].push(shown[pl.key]); hist[pl.key] = hist[pl.key].slice(-30); });
+    }
+    renderSensors(); renderHome(); updateCams();
+    if (JSON.stringify(shown.dev) !== before) renderDevices();
+  }
+
+  initDefs(); renderSig(); renderSensors(); renderDevices(); renderRules(); renderCams();
+  addLog('เชื่อมต่อตัวควบคุม FARM-01 สำเร็จ');
+  route();
+  setInterval(tick, 2000);
+})();
+</script>
+
+<script>
+(function () {
+  var SHA = '1c2daf6a14b4833450bc9c432846761eaebcb4e99373e76c4cdd8405e8e29d35', WEAK = '7b898458f47b4', LEN = 6;
+  var root = document.documentElement, entry = '', fails = 0, until = 0, busy = false;
+  var dots = document.getElementById('dots'), msg = document.getElementById('lockMsg'), card = document.getElementById('lockCard');
+
+  function weak(str) {
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+  }
+  function check(pin) {
+    var s = 'smartfarm:' + pin;
+    if (window.crypto && crypto.subtle && window.TextEncoder) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (buf) {
+        var h = Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+        return h === SHA;
+      });
+    }
+    return Promise.resolve(weak(s) === WEAK);
+  }
+
+  function paint() {
+    var h = '';
+    for (var i = 0; i < LEN; i++) h += '<i class="' + (i < entry.length ? 'on' : '') + '"></i>';
+    dots.innerHTML = h;
+  }
+  function say(t) { msg.textContent = t; }
+  function unlock() {
+    try { sessionStorage.setItem('sf-unlocked', '1'); } catch (e) {}
+    root.classList.remove('locked');
+    entry = ''; paint(); say('');
+  }
+  function lock() {
+    try { sessionStorage.removeItem('sf-unlocked'); } catch (e) {}
+    entry = ''; paint(); say('');
+    root.classList.add('locked');
+  }
+  function submit() {
+    var left = Math.ceil((until - Date.now()) / 1000);
+    if (left > 0) { say('ใส่รหัสผิดหลายครั้ง ลองใหม่ได้ในอีก ' + left + ' วินาที'); entry = ''; paint(); return; }
+    busy = true;
+    check(entry).then(function (ok) {
+      busy = false;
+      if (ok) { fails = 0; unlock(); return; }
+      fails++; entry = ''; paint();
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      if (fails >= 5) { fails = 0; until = Date.now() + 30000; say('ใส่รหัสผิด 5 ครั้ง ลองใหม่ได้ในอีก 30 วินาที'); }
+      else say('รหัสไม่ถูกต้อง');
+    });
+  }
+  function press(d) {
+    if (busy || entry.length >= LEN) return;
+    entry += d; paint(); say('');
+    if (entry.length === LEN) submit();
+  }
+  function back() { if (busy) return; entry = entry.slice(0, -1); paint(); }
+
+  document.getElementById('keys').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var k = b.getAttribute('data-k');
+    if (k === 'del') back(); else press(k);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!root.classList.contains('locked')) return;
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === 'Backspace') back();
+  });
+  document.getElementById('lockBtn').addEventListener('click', lock);
+  paint();
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>
